@@ -3600,8 +3600,27 @@ Engine 5.9, 1280x720, seed 1234, listen server with 7 bots unless stated. Work w
       all 37 committed blobs have the sizes of the build output; Pages built 4bb2b60; the live `.js`, `sw.js`,
       `index.html` and `wasm-loader.js` have the sha1 of the build output. In Chrome on this PC the page reached
       "Ready" and the title menu after a click.
-    - **Check to add after each Pages publish**: download the files listed in `wasm-cache.json` that are text
-      (the engine `.js`, the `StagedBuild` ini) from the live site and compare size and sha1 with the list.
+    - **Check after each Pages publish**: `docs/tools/check_pages_live.py`, item 47.
+
+## 28 Nov 2026 - a live check of the Pages site after each publish
+47. `docs/tools/check_pages_live.py` (`python -I`; README "Publishing the web build to GitHub Pages"), the check that
+    item 46 asked for. It downloads the live `wasm-cache.json`, then every listed file that is text (by extension:
+    `.js .json .ini .txt .html .css ...`; for 0.23.0 the engine `.js` and the staged ini), and compares size and sha1
+    with the list. `--local <folder>` also requires the live `wasm-cache.json` and every unlisted text file of the
+    published folder (`index.html`, `sw.js`, the `wasm-*.js`, `_headers`; not `.gitattributes` / `.nojekyll`) to be
+    byte for byte the local file. `--all` checks every listed file, a split `.wasm` part by part. Each request has a
+    `?check=<time>` query (the CDN caches for 600 s), a 5xx or network error is retried twice. Exit code 0 / 1 / 2.
+    - **Live site (gh-pages 4bb2b60, 0.23.0)**: `--local PackagedWeb\GitHubPages`: 14 listed entries, 20 files
+      checked, 0.8 MB, **PAGES CHECK OK**, exit code 0. `--all --local ...`: 34 files checked, 261.8 MB, **PAGES CHECK OK**, exit code 0.
+    - **Catches item 46's fault** (local copies of the text files of `PackagedWeb\GitHubPages` served by `python -m
+      http.server` on 127.0.0.1, scratch folder, deleted afterwards): with the engine `.js` and `index.html`
+      converted to LF and `wasm-strings.js` removed, `--local <unchanged copy>` printed three MISMATCH lines - the
+      `.js` "live 257850 bytes, sha1 77dda75...; the list says 257852 bytes, sha1 bf763e6..." (the numbers of the
+      player's report), `index.html` 36971 against 37420 bytes, `wasm-strings.js` HTTP 404 - and **exit code 1**;
+      without `--local` the `.js` alone, exit code 1. The unchanged copy: OK, exit code 0. A base without a list:
+      "FAILED ... wasm-cache.json: 404", exit code 2. Both test servers were stopped.
+    - Not done: the check is not called by any script (there is no publish script; the README's steps are run by
+      hand), and the page itself was not opened in a browser for this item.
 
 ## Measurements
 - Automation tests: 9 at the start, 88 now (item 44: 88 of 88; item 40: 87 of 87; item 38: 84 of 84; item 36: 81 of 81; items 33 and 34: 77 of 77), all passing (added: the start weapon, pickup reach and aim assist of Easy, a person's torpedo homing, the pad pointer; the beginner's help of Easy, the kinds / light columns of the pads and the pad markers of the HUD; the game controller - aim stick, switch, menu focus, prompt names -; the richer lobby rows and the pilot record; the computer voice - limiter rules, configured waves -; the hypercube map - projection and label placement -, the stages and the detail of a ship's explosion; two playthroughs - a match of bots to the frag limit and the next one, three minutes of an open match -, the lobby filter and the quick-play steps; decorative rocks - determinism, keep-outs, belt beyond the kill radius, layout untouched; ship systems - warp state machine, warp and boost followed by the server, tractor pull, cloak device - and ship types - table, server validation; the intro flow and its command-line rule, phasers, destroyable asteroids, shockwave / debris rules, music tracks, photon torpedoes, shield facings, online logic, hints, rock visuals, ship look, sector sky, black hole

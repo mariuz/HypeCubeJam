@@ -1107,6 +1107,25 @@ Rendering defaults in `Config/DefaultEngine.ini` are direct lighting only (no Lu
 TAA): on a GTX 950 at 1280x720 that is ~80-100 fps instead of ~26; the file says what to flip on stronger
 hardware.
 
+### Publishing the web build to GitHub Pages
+
+`docs\tools\web_split_for_pages.py <Wasm stage> PackagedWeb\GitHubPages` makes the folder for Pages (the `.wasm` in
+parts under 100 MB, no `.br`, a `.nojekyll`, and a `.gitattributes` with `* -text`). That folder replaces the whole
+`gh-pages` branch. Git must store every file byte for byte: with `core.autocrlf` it stored the engine `.js` with LF
+line ends, 2 bytes short of its entry in `wasm-cache.json`, and the page refused to start from 0.22.0 on (devlog item
+46). After the push, once Pages has built the commit (`gh api repos/mariuz/HypeCubeJam/pages/builds/latest`), check
+the live site against the list and the local folder:
+
+```powershell
+python -I F:\work\HypeCubeJam\docs\tools\check_pages_live.py --local F:\work\HypeCubeJam\PackagedWeb\GitHubPages
+```
+
+Exit code 0 = every listed text file (the engine `.js`, the staged ini) has the size and sha1 of `wasm-cache.json`,
+and the live `wasm-cache.json`, `index.html`, `sw.js`, the `wasm-*.js` and `_headers` equal the local files; 1 = a
+difference or a missing file (each one printed); 2 = the list could not be read. It takes a few seconds and about
+1 MB. `--all` also checks every binary in the list, the `.wasm` part by part (about 262 MB for 0.23.0). `--base` checks another
+host. Each request has a fresh query string, so the CDN's 10-minute cache does not hide a new or old copy.
+
 ## Tests
 
 ```powershell
