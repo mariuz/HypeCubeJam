@@ -3619,8 +3619,35 @@ Engine 5.9, 1280x720, seed 1234, listen server with 7 bots unless stated. Work w
       player's report), `index.html` 36971 against 37420 bytes, `wasm-strings.js` HTTP 404 - and **exit code 1**;
       without `--local` the `.js` alone, exit code 1. The unchanged copy: OK, exit code 0. A base without a list:
       "FAILED ... wasm-cache.json: 404", exit code 2. Both test servers were stopped.
-    - Not done: the check is not called by any script (there is no publish script; the README's steps are run by
-      hand), and the page itself was not opened in a browser for this item.
+    - The page itself was not opened in a browser for this item. `docs/tools/publish_pages.ps1` (item 48) runs the
+      check after each publish.
+
+## 28 Nov 2026 - one publish script for GitHub Pages; the browser outage told to players
+48. `docs/tools/publish_pages.ps1` (README "Publishing the web build to GitHub Pages"): folder checks (`wasm-cache.json`,
+    `.nojekyll`, `.gitattributes`, no file of 100 MB or more), checkout checks (on gh-pages, no uncommitted change),
+    `core.autocrlf false`, the branch's files replaced by the folder's, then **every staged blob compared with `git
+    hash-object --no-filters` of the folder's file** and the two file lists compared - so item 46's fault stops the
+    publish before the commit. Then commit, push, a wait for `pages/builds/latest` to report `built <sha>` (fails on
+    `errored` or after `-TimeoutMin`), and `check_pages_live.py --local` up to 3 times, 60 s apart. `-DryRun` puts
+    the checkout back (`reset --hard`, `clean -fdx`). Nothing to commit -> only the live check.
+    - **Tests in a scratch repo** (`git init -b gh-pages`, a copy of the text files of `PackagedWeb\GitHubPages`;
+      deleted afterwards): the folder as it is, `-DryRun`: "DRY RUN OK", exit code 0, checkout unchanged. The same
+      folder with `.gitattributes` `*.js text eol=lf` (git converts the `.js` files to LF, as autocrlf did): 12 lines
+      "NOT BYTE FOR BYTE <file>: staged blob ..., folder's bytes ..." (the engine `.js`, `sw.js` and the ten
+      `wasm-*.js`), "PUBLISH FAILED: 12 staged file(s) differ from the folder; nothing was committed", exit code 1,
+      checkout unchanged. Refused with exit code 1: no `.gitattributes` in the folder, an uncommitted change in the
+      checkout, the checkout on `main`, no `-Message` without `-DryRun`.
+    - **The real gh-pages checkout** (4bb2b60, folder unchanged since item 46): `-DryRun`: 37 files, 249.7 MB, 0
+      staged changes, OK. A full run: "the folder equals gh-pages 4bb2b60; nothing to commit", the live check
+      `PAGES CHECK OK`, **PUBLISH OK**, exit code 0; branch still at 4bb2b60, no change in the checkout.
+    - **Not tested**: the commit / push / wait-for-Pages path (it needs a new build to publish); it will run for the
+      first time with the next web build.
+    - **Players told about the outage of item 46**: devlog #9 on itch got an "Update (28 Nov)" paragraph at the top
+      (itch devlogs of this game take no comments). The text: if the browser version stopped on 24-25 Nov with "The game
+      files on this site do not match their list", git changed the line endings of one game file during the upload;
+      fixed, the live site is now checked after every upload; reload with Ctrl+Shift+R. The same as a reply to the
+      devlog #9 post on Mastodon, and a shorter one (under 300 characters) on Bluesky. On Mastodon @yuvalgg had
+      replied to devlog #9 (about the weapon pointer for joining players and the clean builds); not answered.
 
 ## Measurements
 - Automation tests: 9 at the start, 88 now (item 44: 88 of 88; item 40: 87 of 87; item 38: 84 of 84; item 36: 81 of 81; items 33 and 34: 77 of 77), all passing (added: the start weapon, pickup reach and aim assist of Easy, a person's torpedo homing, the pad pointer; the beginner's help of Easy, the kinds / light columns of the pads and the pad markers of the HUD; the game controller - aim stick, switch, menu focus, prompt names -; the richer lobby rows and the pilot record; the computer voice - limiter rules, configured waves -; the hypercube map - projection and label placement -, the stages and the detail of a ship's explosion; two playthroughs - a match of bots to the frag limit and the next one, three minutes of an open match -, the lobby filter and the quick-play steps; decorative rocks - determinism, keep-outs, belt beyond the kill radius, layout untouched; ship systems - warp state machine, warp and boost followed by the server, tractor pull, cloak device - and ship types - table, server validation; the intro flow and its command-line rule, phasers, destroyable asteroids, shockwave / debris rules, music tracks, photon torpedoes, shield facings, online logic, hints, rock visuals, ship look, sector sky, black hole

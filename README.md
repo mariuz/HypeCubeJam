@@ -1113,8 +1113,21 @@ hardware.
 parts under 100 MB, no `.br`, a `.nojekyll`, and a `.gitattributes` with `* -text`). That folder replaces the whole
 `gh-pages` branch. Git must store every file byte for byte: with `core.autocrlf` it stored the engine `.js` with LF
 line ends, 2 bytes short of its entry in `wasm-cache.json`, and the page refused to start from 0.22.0 on (devlog item
-46). After the push, once Pages has built the commit (`gh api repos/mariuz/HypeCubeJam/pages/builds/latest`), check
-the live site against the list and the local folder:
+46). Publish with one command, which does every step and stops on the first problem:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File F:\work\HypeCubeJam\docs\tools\publish_pages.ps1 -Message "Web build 0.24.0 (<commit>)"
+```
+
+`publish_pages.ps1` refuses a folder without `wasm-cache.json` / `.nojekyll` / `.gitattributes` or with a file of
+100 MB or more, and a gh-pages checkout (`F:\work\HCJ_push\pages`) that is on another branch or has uncommitted
+changes. It replaces the branch's files with the folder's, sets `core.autocrlf false`, and before committing compares
+every staged blob with `git hash-object --no-filters` of the folder's file. If one differs (item 46's fault) it names
+each file, resets the checkout and exits 1 without committing. Then it commits, pushes, waits until Pages has built
+that commit (`gh api repos/mariuz/HypeCubeJam/pages/builds/latest`; `-TimeoutMin 15`), and runs the live check below
+up to 3 times, 60 s apart. It ends with `PUBLISH OK` (exit code 0) or `PUBLISH FAILED: <why>` (exit code 1).
+`-DryRun` stages and verifies only, then puts the checkout back. When the folder equals the branch, nothing is
+committed and only the live check runs. The live check on its own:
 
 ```powershell
 python -I F:\work\HypeCubeJam\docs\tools\check_pages_live.py --local F:\work\HypeCubeJam\PackagedWeb\GitHubPages
